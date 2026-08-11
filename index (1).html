@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project Monitoring Dashboard</title>
+<style>
+:root{
+  --navy:#1d5f78; --navy2:#16384d; --green:#19a765; --orange:#f47d35;
+  --light:#f4f7f8; --border:#cfdde4; --text:#173042; --muted:#647887;
+  --shadow:0 10px 28px rgba(20,55,75,.10);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,Helvetica,sans-serif;background:var(--light);color:var(--text)}
+.container{max-width:1500px;margin:auto;padding:28px 36px 50px}
+.header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+h1{font-size:46px;letter-spacing:.5px;margin:0;color:var(--navy);font-weight:800}
+.subtitle{font-size:20px;margin:38px 0 14px;color:#142b3b}
+.line{height:4px;background:var(--green);margin-bottom:34px}
+.btn{border:0;border-radius:9px;padding:14px 22px;font-size:16px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--navy);color:white}.btn.green{background:var(--green);color:white}
+.btn.orange{background:var(--orange);color:white}.btn.light{background:white;border:1px solid var(--border);color:var(--navy)}
+.cards{display:grid;grid-template-columns:1fr 1fr 1fr 1.8fr 1.4fr;gap:28px;margin-bottom:28px}
+.card{background:white;border-radius:22px;min-height:180px;padding:28px 34px;box-shadow:var(--shadow);border-top:10px solid var(--navy)}
+.card .num{font-size:55px;font-weight:800;margin-top:20px;white-space:nowrap}
+.card .label{font-size:25px;color:#54718a;margin-top:8px}
+.card.progress{border-top-color:var(--green)}
+.card.progress .num{font-size:47px;color:var(--green)}
+.card.financial .num{font-size:42px}
+.controls{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 30px}
+input,select{height:54px;border:1px solid var(--border);border-radius:10px;background:white;padding:0 16px;font-size:16px;color:var(--text)}
+.search{min-width:380px;flex:1}
+.table-wrap{background:white;border-radius:22px;box-shadow:var(--shadow);overflow:hidden}
+.table-title{padding:24px 30px 10px;font-size:18px;color:#78909d;font-style:italic}
+table{width:100%;border-collapse:collapse}
+th{background:#f2f5f6;text-align:left;color:var(--navy);padding:17px 18px;font-size:14px;text-transform:uppercase}
+td{padding:18px;border-top:1px solid #e6edf0;vertical-align:top;font-size:15px}
+td.desc{font-weight:700;max-width:330px}
+a.link{color:var(--navy);text-decoration:underline;font-weight:700;cursor:pointer}
+.badge{display:inline-block;padding:6px 12px;border-radius:20px;font-weight:700;font-size:13px}
+.badge.completed{background:#dff6e9;color:#087c43}.badge.ongoing{background:#fff1db;color:#a85a00}
+.progressbar{height:12px;background:#e7eef1;border-radius:10px;overflow:hidden;min-width:130px}
+.progressbar span{display:block;height:100%;background:var(--green)}
+.pct{font-weight:800;color:#80b000}
+.actions{display:flex;gap:8px}
+.small{padding:8px 12px;font-size:13px}
+.empty{text-align:center;padding:50px;color:var(--muted)}
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;align-items:center;justify-content:center;padding:20px}
+.modal{background:white;width:min(850px,100%);max-height:90vh;overflow:auto;border-radius:18px;padding:28px;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h2{margin-top:0;color:var(--navy)}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}.field.full{grid-column:1/-1}
+.field label{font-weight:700;color:#496574}
+textarea{min-height:110px;border:1px solid var(--border);border-radius:10px;padding:12px;font:inherit}
+.modal-footer{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.detail-box{background:#f5f8f9;padding:16px;border-radius:10px}.detail-box strong{display:block;color:var(--muted);font-size:12px;text-transform:uppercase;margin-bottom:6px}
+.notice{background:#eef7f2;border-left:5px solid var(--green);padding:13px 16px;border-radius:8px;margin-bottom:20px}
+@media(max-width:1100px){.cards{grid-template-columns:repeat(2,1fr)}.card.financial{grid-column:span 2}}
+@media(max-width:750px){.container{padding:18px}.header{display:block}h1{font-size:32px}.cards{grid-template-columns:1fr}.card.financial{grid-column:auto}.form-grid,.detail-grid{grid-template-columns:1fr}.search{min-width:100%}.table-wrap{overflow:auto}table{min-width:1050px}}
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div>
+      <h1>PROJECT MONITORING DASHBOARD</h1>
+      <div class="subtitle">Last updated: <span id="updated"></span></div>
+    </div>
+    <button class="btn primary" onclick="openEditSettings()">⚙ Edit Page Content</button>
+  </div>
+  <div class="line"></div>
+
+  <div class="cards">
+    <div class="card"><div class="num" id="total">0</div><div class="label">Total Projects</div></div>
+    <div class="card"><div class="num" id="ongoing">0</div><div class="label">Ongoing Projects</div></div>
+    <div class="card"><div class="num" id="completed">0</div><div class="label">Completed Projects</div></div>
+    <div class="card financial"><div class="num" id="amount">₱0.00</div><div class="label">Total Contract Amount</div></div>
+    <div class="card progress"><div class="num" id="overallPct">0%</div><div class="label">Total Accomplishment</div></div>
+  </div>
+
+  <div class="controls">
+    <input id="search" class="search" placeholder="Search project, contractor, barangay..." oninput="render()">
+    <select id="statusFilter" onchange="render()">
+      <option value="">All Status</option><option>Ongoing</option><option>Completed</option>
+    </select>
+    <button class="btn primary" onclick="openProject()">+ Add Project</button>
+    <button class="btn green" onclick="exportCSV()">Export CSV</button>
+    <button class="btn light" onclick="importCSV()">Import CSV</button>
+  </div>
+
+  <div class="table-wrap">
+    <div class="table-title" id="introText">Project information, documents, and satellite imagery are continuously being uploaded. Thank you for your patience.</div>
+    <table>
+      <thead><tr>
+        <th>Contract Description</th><th>Contractor</th><th>Cost</th><th>Accomplishment</th>
+        <th>Status</th><th>Completion / Target Date</th><th>Details</th><th>Actions</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="modal-bg" id="projectModal">
+<div class="modal">
+  <h2 id="modalTitle">Add Project</h2>
+  <div class="form-grid">
+    <div class="field full"><label>Contract Description</label><textarea id="f_desc"></textarea></div>
+    <div class="field"><label>Contractor</label><input id="f_contractor"></div>
+    <div class="field"><label>Contract Amount (₱)</label><input id="f_cost" type="number" step="0.01"></div>
+    <div class="field"><label>Accomplishment (%)</label><input id="f_pct" type="number" min="0" max="100" step="0.01"></div>
+    <div class="field"><label>Status</label><select id="f_status"><option>Ongoing</option><option>Completed</option></select></div>
+    <div class="field"><label>Completion / Target Date</label><input id="f_date" type="date"></div>
+    <div class="field"><label>Barangay / Location</label><input id="f_location"></div>
+    <div class="field"><label>Project Year</label><input id="f_year" type="number"></div>
+    <div class="field full"><label>Project Details / Notes</label><textarea id="f_details"></textarea></div>
+  </div>
+  <div class="modal-footer"><button class="btn light" onclick="closeModal()">Cancel</button><button class="btn primary" onclick="saveProject()">Save Project</button></div>
+</div>
+</div>
+
+<div class="modal-bg" id="detailModal">
+<div class="modal">
+  <h2 id="detailTitle">Project Details</h2>
+  <div id="detailBody"></div>
+  <div class="modal-footer"><button class="btn primary" onclick="closeDetail()">Close</button></div>
+</div>
+</div>
+
+<div class="modal-bg" id="settingsModal">
+<div class="modal">
+  <h2>Edit Dashboard Content</h2>
+  <div class="form-grid">
+    <div class="field full"><label>Dashboard Title</label><input id="s_title"></div>
+    <div class="field full"><label>Intro Text</label><textarea id="s_intro"></textarea></div>
+  </div>
+  <div class="modal-footer"><button class="btn light" onclick="closeSettings()">Cancel</button><button class="btn primary" onclick="saveSettings()">Save</button></div>
+</div>
+</div>
+
+<input type="file" id="csvFile" accept=".csv" style="display:none" onchange="handleCSV(event)">
+
+<script>
+const KEY='projectMonitoringDataV1';
+const SETTINGS='projectMonitoringSettingsV1';
+let editId=null;
+
+const sample=[
+{id:1,desc:'Construction of Cantiasay-San Pedro Hanging Bridge (Phase IV) connecting Brgy. Cantiasay and Brgy. San Pedro',contractor:'TRI-AC',cost:36000000,pct:100,status:'Completed',date:'2026-05-27',location:'Brgy. Cantiasay / Brgy. San Pedro',year:2026,details:'Completed bridge project.'},
+{id:2,desc:'Construction of Road from Purok 1 to Purok 2, Phase 2, Brgy. Mabini, Surigao City',contractor:'EYT',cost:1603739.63,pct:100,status:'Completed',date:'2026-04-09',location:'Brgy. Mabini, Surigao City',year:2026,details:'Road construction, Phase 2.'},
+{id:3,desc:'Completion of Manjagao BHS, Brgy. Manjagao, Surigao City',contractor:'TRENCH',cost:998493.66,pct:100,status:'Completed',date:'2026-06-11',location:'Brgy. Manjagao, Surigao City',year:2026,details:'Completion of Barangay Health Station.'},
+{id:4,desc:'Rehabilitation of Drainage System along Diez Street',contractor:'Sample Contractor',cost:995000,pct:65,status:'Ongoing',date:'2026-09-30',location:'Diez Street, Surigao City',year:2026,details:'Drainage rehabilitation and improvement.'}
+];
+
+function data(){return JSON.parse(localStorage.getItem(KEY)||'null')||sample}
+function saveData(d){localStorage.setItem(KEY,JSON.stringify(d))}
+function money(n){return '₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function fmtDate(s){if(!s)return '';let d=new Date(s+'T00:00:00');return d.toLocaleDateString('en-GB',{day:'2-digit',month:'long',year:'numeric'}).toUpperCase()}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]))}
+
+function render(){
+ const d=data(), q=document.getElementById('search').value.toLowerCase(), sf=document.getElementById('statusFilter').value;
+ document.getElementById('total').textContent=d.length;
+ document.getElementById('ongoing').textContent=d.filter(x=>x.status==='Ongoing').length;
+ document.getElementById('completed').textContent=d.filter(x=>x.status==='Completed').length;
+ document.getElementById('amount').textContent=money(d.reduce((a,x)=>a+Number(x.cost||0),0));
+ const avg=d.length?d.reduce((a,x)=>a+Number(x.pct||0),0)/d.length:0;
+ document.getElementById('overallPct').textContent=avg.toFixed(1)+'%';
+
+ const rows=d.filter(x=>{
+   const blob=(x.desc+' '+x.contractor+' '+x.location+' '+x.year).toLowerCase();
+   return blob.includes(q)&&(!sf||x.status===sf);
+ }).map(x=>`<tr>
+ <td class="desc">${escapeHtml(x.desc)}</td>
+ <td><a class="link">${escapeHtml(x.contractor)}</a></td>
+ <td><a class="link">${money(x.cost)}</a></td>
+ <td><div class="progressbar"><span style="width:${Math.max(0,Math.min(100,x.pct))}%"></span></div><div class="pct">${Number(x.pct||0).toFixed(1)}%</div></td>
+ <td><span class="badge ${x.status==='Completed'?'completed':'ongoing'}">${escapeHtml(x.status)}</span></td>
+ <td><a class="link">${fmtDate(x.date)}</a></td>
+ <td><button class="btn orange small" onclick="showDetails(${x.id})">VIEW</button></td>
+ <td><div class="actions"><button class="btn light small" onclick="openProject(${x.id})">Edit</button><button class="btn light small" onclick="deleteProject(${x.id})">Delete</button></div></td>
+ </tr>`).join('');
+ document.getElementById('tbody').innerHTML=rows||'<tr><td colspan="8" class="empty">No projects found.</td></tr>';
+ document.getElementById('updated').textContent=new Date().toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'});
+}
+function openProject(id=null){
+ editId=id;
+ const x=id?data().find(p=>p.id===id):{desc:'',contractor:'',cost:'',pct:0,status:'Ongoing',date:'',location:'',year:new Date().getFullYear(),details:''};
+ document.getElementById('modalTitle').textContent=id?'Edit Project':'Add Project';
+ for(const [k,v] of Object.entries({desc:x.desc,contractor:x.contractor,cost:x.cost,pct:x.pct,status:x.status,date:x.date,location:x.location,year:x.year,details:x.details})) document.getElementById('f_'+k).value=v??'';
+ document.getElementById('projectModal').style.display='flex';
+}
+function closeModal(){document.getElementById('projectModal').style.display='none'}
+function saveProject(){
+ const p={id:editId||Date.now(),desc:document.getElementById('f_desc').value.trim(),contractor:document.getElementById('f_contractor').value.trim(),
+ cost:Number(document.getElementById('f_cost').value||0),pct:Number(document.getElementById('f_pct').value||0),
+ status:document.getElementById('f_status').value,date:document.getElementById('f_date').value,location:document.getElementById('f_location').value.trim(),
+ year:Number(document.getElementById('f_year').value||new Date().getFullYear()),details:document.getElementById('f_details').value.trim()};
+ if(!p.desc){alert('Please enter the contract description.');return}
+ p.pct=Math.max(0,Math.min(100,p.pct));
+ if(p.pct>=100)p.status='Completed';
+ let d=data(); const i=d.findIndex(x=>x.id===p.id); if(i>=0)d[i]=p;else d.push(p); saveData(d); closeModal(); render();
+}
+function deleteProject(id){if(confirm('Delete this project?')){saveData(data().filter(x=>x.id!==id));render()}}
+function showDetails(id){
+ const x=data().find(p=>p.id===id); if(!x)return;
+ document.getElementById('detailTitle').textContent=x.desc;
+ document.getElementById('detailBody').innerHTML=`<div class="notice"><b>${Number(x.pct).toFixed(1)}% Accomplishment</b> — ${escapeHtml(x.status)}</div>
+ <div class="detail-grid">
+ <div class="detail-box"><strong>Contractor</strong>${escapeHtml(x.contractor)}</div>
+ <div class="detail-box"><strong>Contract Amount</strong>${money(x.cost)}</div>
+ <div class="detail-box"><strong>Location</strong>${escapeHtml(x.location)}</div>
+ <div class="detail-box"><strong>Completion / Target Date</strong>${fmtDate(x.date)}</div>
+ <div class="detail-box"><strong>Project Year</strong>${x.year}</div>
+ <div class="detail-box"><strong>Status</strong>${escapeHtml(x.status)}</div>
+ <div class="detail-box" style="grid-column:1/-1"><strong>Project Details / Notes</strong>${escapeHtml(x.details||'No additional notes.')}</div>
+ </div>`;
+ document.getElementById('detailModal').style.display='flex';
+}
+function closeDetail(){document.getElementById('detailModal').style.display='none'}
+
+function exportCSV(){
+ const d=data(); const headers=['Contract Description','Contractor','Cost','Accomplishment','Status','Completion/Target Date','Barangay/Location','Project Year','Details'];
+ const lines=[headers,...d.map(x=>[x.desc,x.contractor,x.cost,x.pct,x.status,x.date,x.location,x.year,x.details])].map(r=>r.map(v=>`"${String(v??'').replace(/"/g,'""')}"`).join(',')).join('\\n');
+ const blob=new Blob([lines],{type:'text/csv;charset=utf-8'}), a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='project_monitoring_projects.csv';a.click();
+}
+function importCSV(){document.getElementById('csvFile').click()}
+function parseCSVLine(line){let out=[],cur='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){out.push(cur);cur=''}else cur+=c}out.push(cur);return out}
+function handleCSV(e){
+ const file=e.target.files[0]; if(!file)return; const r=new FileReader();
+ r.onload=()=>{const lines=r.result.split(/\\r?\\n/).filter(Boolean);if(lines.length<2)return;const arr=lines.slice(1).map(parseCSVLine).map(a=>({id:Date.now()+Math.random(),desc:a[0],contractor:a[1],cost:Number(a[2]||0),pct:Number(a[3]||0),status:a[4]||'Ongoing',date:a[5]||'',location:a[6]||'',year:Number(a[7]||2026),details:a[8]||''}));saveData(arr);render();alert('CSV imported successfully.')}
+ r.readAsText(file);e.target.value='';
+}
+function openEditSettings(){
+ const s=JSON.parse(localStorage.getItem(SETTINGS)||'{}');
+ document.getElementById('s_title').value=s.title||'PROJECT MONITORING DASHBOARD';
+ document.getElementById('s_intro').value=s.intro||document.getElementById('introText').textContent;
+ document.getElementById('settingsModal').style.display='flex';
+}
+function closeSettings(){document.getElementById('settingsModal').style.display='none'}
+function saveSettings(){
+ const s={title:document.getElementById('s_title').value.trim()||'PROJECT MONITORING DASHBOARD',intro:document.getElementById('s_intro').value.trim()};
+ localStorage.setItem(SETTINGS,JSON.stringify(s));document.querySelector('h1').textContent=s.title;document.getElementById('introText').textContent=s.intro;closeSettings();
+}
+(function init(){const s=JSON.parse(localStorage.getItem(SETTINGS)||'{}');if(s.title)document.querySelector('h1').textContent=s.title;if(s.intro)document.getElementById('introText').textContent=s.intro;render()})();
+</script>
+</body>
+</html>
